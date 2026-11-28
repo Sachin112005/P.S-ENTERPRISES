@@ -1475,6 +1475,53 @@
     const _updateBrandDetails=updateBrandDetails;updateBrandDetails=function(){_updateBrandDetails();saveDB();};
     const _setThemeAccent=setThemeAccent;setThemeAccent=function(t){_setThemeAccent(t);saveDB();};
 
+
+    // SMART AUTOCOMPLETE: supplier, customer and product lookup
+    (function initSmartAutocomplete(){
+      const style=document.createElement('style');
+      style.textContent='.ps-ac-wrap{position:relative}.ps-ac-menu{position:absolute;left:0;right:0;top:calc(100% + 5px);z-index:70;background:#15171d;border:1px solid rgba(212,175,55,.35);border-radius:12px;box-shadow:0 14px 35px #000b;max-height:210px;overflow:auto}.ps-ac-item{display:block;width:100%;text-align:left;padding:10px 12px;border-bottom:1px solid #ffffff12;color:#f8fafc;font-size:12px}.ps-ac-item:last-child{border-bottom:0}.ps-ac-item small{display:block;color:#94a3b8;font-size:10px;margin-top:3px}.ps-ac-hint{font-size:10px;color:#94a3b8;margin:5px 2px 0;min-height:14px}';
+      document.head.appendChild(style);
+      const norm=v=>String(v||'').trim().toLowerCase();
+      const unique=arr=>[...new Map(arr.filter(Boolean).map(x=>[norm(x),String(x).trim()])).values()];
+      const suppliers=()=>unique([...Object.keys(appState.supplierLedger||{}),...(appState.purchases||[]).map(x=>x.supplier)]);
+      const customers=()=>unique([...Object.keys(appState.customerLedger||{}),...(appState.transactions||[]).map(x=>x.client)]);
+      const products=()=>appState.products||[];
+      function attach(id,kind){
+        const input=document.getElementById(id);if(!input||input.dataset.psAutocomplete==='1')return;
+        input.dataset.psAutocomplete='1';
+        const wrap=document.createElement('div');wrap.className='ps-ac-wrap';
+        input.parentNode.insertBefore(wrap,input);wrap.appendChild(input);
+        const menu=document.createElement('div');menu.className='ps-ac-menu hidden';wrap.appendChild(menu);
+        const hint=document.createElement('div');hint.className='ps-ac-hint';wrap.appendChild(hint);
+        function list(){
+          const q=norm(input.value);
+          if(q.length<1){menu.classList.add('hidden');return;}
+          let rows=[];
+          if(kind==='supplier') rows=suppliers().filter(n=>norm(n).includes(q)).slice(0,8).map(n=>({value:n,sub:'Supplier · Due '+formatINR(appState.supplierLedger[n]?.due||0)}));
+          if(kind==='customer') rows=customers().filter(n=>norm(n).includes(q)).slice(0,8).map(n=>({value:n,sub:'Customer · Receivable '+formatINR(appState.customerLedger[n]?.due||0)}));
+          if(kind==='product') rows=products().filter(p=>norm(p.name).includes(q)).slice(0,8).map(p=>({value:p.name,sub:(p.category||'Product')+' · Stock '+(p.stock??0)+' '+(p.unit||'units')}));
+          menu.innerHTML='';
+          if(!rows.length){menu.classList.add('hidden');hint.textContent='No saved match · New entry can be typed';return;}
+          rows.forEach(row=>{const b=document.createElement('button');b.type='button';b.className='ps-ac-item';b.innerHTML='<span>'+esc(row.value)+'</span><small>'+esc(row.sub)+'</small>';b.addEventListener('click',()=>{input.value=row.value;menu.classList.add('hidden');input.dispatchEvent(new Event('change',{bubbles:true}));input.dispatchEvent(new Event('ps:select',{bubbles:true}));input.focus();updateHint();});menu.appendChild(b);});
+          menu.classList.remove('hidden');hint.textContent='Tap a saved record to fill details';
+        }
+        function updateHint(){
+          const value=input.value.trim();if(!value){hint.textContent='';return;}
+          if(kind==='supplier'){const l=appState.supplierLedger[value];hint.textContent=l?'Saved supplier · Outstanding '+formatINR(l.due||0):'New supplier · Details can be entered';}
+          if(kind==='customer'){const l=appState.customerLedger[value];hint.textContent=l?'Saved customer · Outstanding '+formatINR(l.due||0):'New customer · Details can be entered';}
+          if(kind==='product'){const p=products().find(x=>norm(x.name)===norm(value));if(p){const cat=document.getElementById('purchaseCategory'),unit=document.getElementById('purchaseUnit'),rate=document.getElementById('purchaseRate'),conv=document.getElementById('purchaseConversion');if(cat&&p.category)cat.value=p.category;if(unit&&p.unit)unit.value=p.unit;if(rate&&Number(p.cost)>0)rate.value=p.cost;if(conv&&p.unit)conv.value='1';hint.textContent='Saved product · Stock '+(p.stock??0)+' '+(p.unit||'units')+' · Cost '+formatINR(p.cost||0);}else hint.textContent='New product · Enter its details';}
+        }
+        input.addEventListener('input',list);input.addEventListener('focus',list);
+        input.addEventListener('ps:select',updateHint);input.addEventListener('change',updateHint);
+        document.addEventListener('click',e=>{if(!wrap.contains(e.target))menu.classList.add('hidden');});
+      }
+      attach('purchaseSupplier','supplier');
+      attach('paySupplierName','supplier');
+      attach('receiptCustomer','customer');
+      attach('billingClientName','customer');
+      attach('purchaseProduct','product');
+      // Catalog search already filters the sales product list live as the user types.
+    })();
   </script>
 </body>
 </html>
