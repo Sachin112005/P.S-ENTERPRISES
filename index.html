@@ -1483,7 +1483,8 @@
       document.head.appendChild(style);
       const norm=v=>String(v||'').trim().toLowerCase();
       const unique=arr=>[...new Map(arr.filter(Boolean).map(x=>[norm(x),String(x).trim()])).values()];
-      const suppliers=()=>unique([...Object.keys(appState.supplierLedger||{}),...(appState.purchases||[]).map(x=>x.supplier)]);
+      const DEFAULT_SUPPLIERS=['MAHALAXMI ENTERPRISES','NARAYANI AGENCY','DEEPAK CHAURASIA'];
+      const suppliers=()=>unique([...DEFAULT_SUPPLIERS,...Object.keys(appState.supplierLedger||{}),...(appState.purchases||[]).map(x=>x.supplier)]);
       const customers=()=>unique([...Object.keys(appState.customerLedger||{}),...(appState.transactions||[]).map(x=>x.client)]);
       const products=()=>appState.products||[];
       function attach(id,kind){
@@ -1507,7 +1508,7 @@
         }
         function updateHint(){
           const value=input.value.trim();if(!value){hint.textContent='';return;}
-          if(kind==='supplier'){const l=appState.supplierLedger[value];hint.textContent=l?'Saved supplier · Outstanding '+formatINR(l.due||0):'New supplier · Details can be entered';}
+          if(kind==='supplier'){const l=appState.supplierLedger[value];const known=Object.keys(appState.supplierLedger||{}).some(n=>norm(n)===norm(value));hint.textContent=known?'Saved supplier · Outstanding '+formatINR(l?.due||0):'Known supplier · Ledger details load after sign-in';}
           if(kind==='customer'){const l=appState.customerLedger[value];hint.textContent=l?'Saved customer · Outstanding '+formatINR(l.due||0):'New customer · Details can be entered';}
           if(kind==='product'){const p=products().find(x=>norm(x.name)===norm(value));if(p){const cat=document.getElementById('purchaseCategory'),unit=document.getElementById('purchaseUnit'),rate=document.getElementById('purchaseRate'),conv=document.getElementById('purchaseConversion');if(cat&&p.category)cat.value=p.category;if(unit&&p.unit)unit.value=p.unit;if(rate&&Number(p.cost)>0)rate.value=p.cost;if(conv&&p.unit)conv.value='1';hint.textContent='Saved product · Stock '+(p.stock??0)+' '+(p.unit||'units')+' · Cost '+formatINR(p.cost||0);}else hint.textContent='New product · Enter its details';}
         }
