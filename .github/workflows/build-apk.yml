@@ -14,7 +14,7 @@ permissions:
 concurrency:
   group: "pages"
   cancel-in-progress: false
-
+# Trigger a fresh deployment run
 jobs:
   deploy:
     environment:
