@@ -1,15 +1,16 @@
 {
-  "name": "P.S ENTERPRISES",
-  "short_name": "P.S ENT",
-  "description": "P.S ENTERPRISES Stock Management App",
-  "start_url": "./",
+  "id": "./",
+  "name": "P.S. ENTERPRISES Business Suite",
+  "short_name": "PS ENTERPRISES",
+  "description": "Inventory, billing, purchase and customer-supplier ledger management.",
+  "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#0B2E1F",
-  "theme_color": "#0B2E1F",
+  "background_color": "#060608",
+  "theme_color": "#060608",
   "icons": [
-    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
-    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+    {"src":"icons/icon-192.png","sizes":"192x192","type":"image/png","purpose":"any"},
+    {"src":"icons/icon-512.png","sizes":"512x512","type":"image/png","purpose":"any maskable"}
   ]
 }
