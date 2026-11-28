@@ -1,3 +1,4 @@
+
 name: Deploy P.S. ENTERPRISES to GitHub Pages
 
 on:
@@ -10,11 +11,10 @@ permissions:
   pages: write
   id-token: write
 
-# Do not cancel an in-progress Pages deployment.
 concurrency:
-  group: "pages"
+  group: pages
   cancel-in-progress: false
-# Trigger a fresh deployment run
+
 jobs:
   deploy:
     environment:
@@ -32,7 +32,10 @@ jobs:
         uses: actions/upload-pages-artifact@v3
         with:
           path: .
+          name: github-pages-${{ github.run_id }}-${{ github.run_attempt }}
 
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
+        with:
+          artifact_name: github-pages-${{ github.run_id }}-${{ github.run_attempt }}
